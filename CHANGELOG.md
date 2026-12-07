@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.0.9
+
+Based on Apache JMeter 5.6.3.
+
+### Usability
+- 命令行汇总：事务控制器勾选「生成父样本」时，仍统计其子样本，避免控制台几乎无进度输出
+
 ## 1.0.8
 
 Based on Apache JMeter 5.6.3.

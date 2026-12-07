@@ -172,8 +172,22 @@ public class Summariser extends AbstractTestElement
     @SuppressWarnings("SynchronizeOnNonFinalField")
     public void sampleOccurred(SampleEvent e) {
         SampleResult s = e.getResult();
-        if(IGNORE_TC_GENERATED_SAMPLERESULT && TransactionController.isFromTransactionController(s)) {
-            return;
+        // Default ignores TransactionController SampleResults to avoid double-counting
+        // when "Generate parent sample" is OFF (children are already reported separately).
+        // When "Generate parent sample" is ON, children are nested as sub-results and are
+        // not sent to this summariser — ignoring the parent then hides all CLI progress.
+        // In that case, count the nested children so non-GUI output still shows activity.
+        SampleResult[] toAdd = null;
+        if (IGNORE_TC_GENERATED_SAMPLERESULT && s != null
+                && TransactionController.isFromTransactionController(s)) {
+            SampleResult[] subs = s.getSubResults();
+            if (subs != null && subs.length > 0) {
+                toAdd = subs;
+            } else {
+                return;
+            }
+        } else if (s != null) {
+            toAdd = new SampleResult[] { s };
         }
 
         long now = System.currentTimeMillis() / 1000;// in seconds
@@ -189,8 +203,10 @@ public class Summariser extends AbstractTestElement
          */
 
         synchronized (myTotals) {
-            if (s != null) {
-                myTotals.delta.addSample(s);
+            if (toAdd != null) {
+                for (SampleResult sample : toAdd) {
+                    myTotals.delta.addSample(sample);
+                }
             }
 
             if ((now > myTotals.last + INTERVAL_WINDOW) && (now % INTERVAL <= INTERVAL_WINDOW)) {
